@@ -39,62 +39,25 @@ body.gdi-fv .gdi-player-wrap iframe{
   width:100%!important;max-width:100%!important;max-height:none!important;
   margin-left:auto!important;margin-right:auto!important;display:block!important;}
 
-/* ═══ FIX v2: Player em tela cheia sem barras pretas ═══ */
-/* ★ FIX v2: agora também pega quando o ELEMENTO que entra em fullscreen
-   é o .plyr, #player, video, etc (não só .gdi-player-wrap) */
-
-/* Qualquer elemento em fullscreen deve preencher 100% da tela */
-:fullscreen, :-webkit-full-screen, :-moz-full-screen, :-ms-fullscreen {
+/* ═══ FIX: Player em tela cheia sem barras pretas ═══ */
+/* Corrige o bug onde o video em fullscreen ficava deslocado para cima
+   e centralizado, deixando barras pretas embaixo e nas laterais.
+   Causa: .gdi-player-wrap video { max-height:78vh } do app.min.js
+   continuava ativo em :fullscreen. */
+.gdi-player-wrap:fullscreen,
+.gdi-player-wrap:-webkit-full-screen,
+.gdi-player-wrap:-moz-full-screen,
+.gdi-player-wrap:-ms-fullscreen {
   width:100vw!important; height:100vh!important; max-width:none!important;
   max-height:none!important; background:#000!important;
   border-radius:0!important; border:0!important; box-shadow:none!important;
-  padding:0!important; margin:0!important; overflow:hidden!important;
-}
-:fullscreen::backdrop, :-webkit-full-screen::backdrop { background:#000!important; }
-
-/* O elemento que está em fullscreen deve ser flex */
-.plyr:fullscreen, .plyr:-webkit-full-screen,
-video:fullscreen, video:-webkit-full-screen,
-#player:fullscreen, #player:-webkit-full-screen,
-#vplayer:fullscreen, #vplayer:-webkit-full-screen,
-.video-js:fullscreen, .video-js:-webkit-full-screen,
-.jwplayer:fullscreen, .jwplayer:-webkit-full-screen,
-.dplayer:fullscreen, .dplayer:-webkit-full-screen,
-.gdi-player-wrap:fullscreen, .gdi-player-wrap:-webkit-full-screen {
-  width:100vw!important; height:100vh!important; max-width:none!important;
-  max-height:none!important; background:#000!important;
   display:flex!important; align-items:center!important; justify-content:center!important;
   padding:0!important; margin:0!important; overflow:hidden!important;
-  border:0!important; border-radius:0!important;
 }
-
-/* O vídeo em si deve preencher o container fullscreen */
-:fullscreen video, :-webkit-full-screen video,
-:fullscreen .plyr__video-wrapper video, :-webkit-full-screen .plyr__video-wrapper video,
-:fullscreen .dplayer-video, :-webkit-full-screen .dplayer-video,
 .gdi-player-wrap:fullscreen video,
-.gdi-player-wrap:-webkit-full-screen video {
-  width:100%!important; height:100%!important;
-  max-width:100vw!important; max-height:100vh!important;
-  object-fit:contain!important;
-  margin:0!important; padding:0!important;
-  display:block!important; background:#000!important;
-  border:0!important; border-radius:0!important;
-  position:relative!important; top:0!important; left:0!important;
-  transform:none!important;
-}
-
-/* Plyr wrapper deve preencher o fullscreen */
-:fullscreen .plyr, :-webkit-full-screen .plyr,
-:fullscreen .plyr__video-wrapper, :-webkit-full-screen .plyr__video-wrapper,
-:fullscreen .video-js, :-webkit-full-screen .video-js,
-:fullscreen .dplayer, :-webkit-full-screen .dplayer,
-:fullscreen .dplayer-video-wrap, :-webkit-full-screen .dplayer-video-wrap,
-:fullscreen .jwplayer, :-webkit-full-screen .jwplayer,
-:fullscreen #player, :-webkit-full-screen #player,
-:fullscreen #vplayer, :-webkit-full-screen #vplayer,
-:fullscreen #player-container, :-webkit-full-screen #player-container,
-:fullscreen iframe, :-webkit-full-screen iframe,
+.gdi-player-wrap:-webkit-full-screen video,
+.gdi-player-wrap:-moz-full-screen video,
+.gdi-player-wrap:-ms-fullscreen video,
 .gdi-player-wrap:fullscreen .plyr,
 .gdi-player-wrap:-webkit-full-screen .plyr,
 .gdi-player-wrap:fullscreen .plyr__video-wrapper,
@@ -103,82 +66,31 @@ video:fullscreen, video:-webkit-full-screen,
 .gdi-player-wrap:-webkit-full-screen .video-js,
 .gdi-player-wrap:fullscreen .dplayer,
 .gdi-player-wrap:-webkit-full-screen .dplayer,
+.gdi-player-wrap:fullscreen .dplayer-video-wrap,
+.gdi-player-wrap:-webkit-full-screen .dplayer-video-wrap,
+.gdi-player-wrap:fullscreen .dplayer-video,
+.gdi-player-wrap:-webkit-full-screen .dplayer-video,
 .gdi-player-wrap:fullscreen .jwplayer,
 .gdi-player-wrap:-webkit-full-screen .jwplayer,
 .gdi-player-wrap:fullscreen #player,
 .gdi-player-wrap:-webkit-full-screen #player,
 .gdi-player-wrap:fullscreen #vplayer,
 .gdi-player-wrap:-webkit-full-screen #vplayer,
+.gdi-player-wrap:fullscreen #player-container,
+.gdi-player-wrap:-webkit-full-screen #player-container,
 .gdi-player-wrap:fullscreen iframe,
 .gdi-player-wrap:-webkit-full-screen iframe {
   width:100%!important; height:100%!important;
   max-width:none!important; max-height:none!important;
-  margin:0!important; padding:0!important;
-  display:block!important; background:#000!important;
-  border:0!important; border-radius:0!important;
-}
-
-
-/* ★ FIX: fullscreen no modo Atenção Dividida (body.gdi-fv) */
-body.gdi-fv:fullscreen video,
-body.gdi-fv :fullscreen video,
-body.gdi-fv video:fullscreen,
-body.gdi-fv .plyr:fullscreen video,
-body.gdi-fv .plyr:-webkit-full-screen video {
-  width:100vw!important; height:100vh!important;
-  max-width:100vw!important; max-height:100vh!important;
   object-fit:contain!important;
-  margin:0!important; padding:0!important;
-  border:0!important; border-radius:0!important;
-  position:relative!important; top:0!important; left:0!important;
-  transform:none!important;
+  margin:0 auto!important; padding:0!important;
+  display:block!important; background:#000!important;
+  border-radius:0!important; border:0!important;
 }
-body.gdi-fv .plyr:fullscreen,
-body.gdi-fv .plyr:-webkit-full-screen {
-  width:100vw!important; height:100vh!important;
-  max-width:none!important; max-height:none!important;
-  display:flex!important; align-items:center!important; justify-content:center!important;
-  background:#000!important;
-  border:0!important; border-radius:0!important;
-}
-
-
-
-/* ★ FIX: tile Continuar otimizado para mobile/Android */
-@media(max-width:768px){
-  #gdi-home-card{
-    flex-direction:column !important;
-    align-items:stretch !important;
-    gap:8px !important;
-    padding:10px 12px !important;
-  }
-  #gdi-home-card > div:first-child{
-    width:100% !important;
-    flex:0 0 auto !important;
-  }
-  #gdi-home-card .gdi-btn{
-    width:100% !important;
-    justify-content:center !important;
-    padding:10px !important;
-  }
-  #gdi-home-card > div[style*="gap:16px"]{
-    flex-wrap:wrap !important;
-    justify-content:center !important;
-    gap:8px !important;
-  }
-  #gdi-home-card > div[style*="flex-basis:100%"]{
-    width:100% !important;
-  }
-}
-
-/* ★ Meggy avatar SVG */
-.gdi-ai-fab-ico svg, .gdi-ai-avatar svg { width:100%; height:100%; display:block; }
-.gdi-ai-avatar { width:40px; height:40px; flex:none; border-radius:50%; overflow:hidden; }
-.gdi-ai-fab-ico { width:32px; height:32px; display:flex; align-items:center; justify-content:center; }
-
-/* Plyr controls em fullscreen — slider ocupa toda largura */
-:fullscreen .plyr--full-ui input[type=range],
-.gdi-player-wrap:fullscreen .plyr--full-ui input[type=range] { width:100%!important; }
+.gdi-player-wrap:fullscreen video::-webkit-media-controls-overlay-enclosure,
+.gdi-player-wrap:-webkit-full-screen video::-webkit-media-controls-overlay-enclosure { display:block!important; }
+.gdi-player-wrap:fullscreen .plyr--full-ui input[type=range],
+.gdi-player-wrap:-webkit-full-screen .plyr--full-ui input[type=range] { width:100%!important; }
 `;
     document.head.appendChild(s);
   }
@@ -398,7 +310,7 @@ body.gdi-fv .plyr:-webkit-full-screen {
     const flashEl=document.createElement('div');flashEl.id='gdi-pom-flash';
     GDI_ROOT().appendChild(flashEl);
 
-    // ★ Pomodoro agora é botão na navbar (como Área do Aluno)
+    // ★ Pomodoro agora é botão na navbar (como Central de Estudos)
     function injectPomNav(){
       const oldFab=document.getElementById('gdi-pom-root');
       if(oldFab)oldFab.remove();
@@ -437,7 +349,7 @@ body.gdi-fv .plyr:-webkit-full-screen {
       else actions.appendChild(wrap);
       return true;
     }
-    // tenta injetar com retries (igual Área do Aluno)
+    // tenta injetar com retries (igual Central de Estudos)
     injectPomNav();
     for(let i=1;i<=10;i++)setTimeout(injectPomNav,i*300);
     Bus.onGlobal('page:change',()=>setTimeout(injectPomNav,100));
@@ -690,9 +602,6 @@ body.gdi-fv .plyr:-webkit-full-screen {
     const href=a.getAttribute('href')||'';
     if(!href||!href.startsWith('/'))return;
     ev.preventDefault();
-    // feedback visual enquanto encurta a URL
-    const originalHTML=a.innerHTML;
-    try{a.style.pointerEvents='none';a.innerHTML='<i class="bi bi-hourglass-split"></i> Abrindo...';}catch(_){}
     try{
       const r=await fetch(href,{method:'HEAD',redirect:'manual',credentials:'same-origin'});
       if(r.status>=300&&r.status<400){
@@ -700,17 +609,7 @@ body.gdi-fv .plyr:-webkit-full-screen {
         if(/login/i.test(loc)){showToast('Sess\u00e3o expirada \u2014 entre para retomar');location.href='/login';return;}
       }
     }catch(_){}
-    // ★ URL CURTA: tenta registrar no KV e navega para /f/<id> se bem-sucedido
-    let finalHref=href;
-    try{
-      if(window.GDIStorage&&typeof window.GDIStorage.getShortUrl==='function'){
-        // remove ?a=view temporariamente para registrar o path puro
-        const pathOnly=href.replace(/[?&]a=view$/,'');
-        const short=await window.GDIStorage.getShortUrl(pathOnly);
-        if(short&&short.indexOf('/f/')===0)finalHref=short+(short.includes('?')?'&':'?')+'a=view';
-      }
-    }catch(_){}
-    location.href=finalHref;
+    location.href=href;
   }
   function nameInfo(target){
     const cur=normPath(window.location.pathname);
@@ -867,8 +766,7 @@ body.gdi-fv .plyr:-webkit-full-screen {
     if(document.querySelector('#content .gdi-study'))return;
     const target=await bestTarget();
     if(document.querySelector('#content .gdi-study'))return;
-    // ★ FIX: prioriza .gdi-study-left (breadcrumb fica acima do card)
-    const host=document.querySelector('#content .gdi-study-left')||document.querySelector('#content .gdi-wrap')||document.getElementById('content');
+    const host=document.querySelector('#content .gdi-wrap')||document.getElementById('content');
     if(!host)return;
     const p=window.location.pathname;
     const isHome=p==='/'||/^\/\d+:\/?$/.test(p);

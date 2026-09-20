@@ -459,7 +459,6 @@
   async function callIsa(prompt){
     const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({message:prompt,messages:[]})});
-    if(!r.ok)throw new Error('Meggy HTTP '+r.status+' — verifique se o worker está online');
     const data=await r.json();
     if(!data.ok)throw new Error(data.error||'Meggy indisponível');
     return data.response||'';
@@ -538,9 +537,6 @@
   // ★ FIX: agora salva também o path do curso e a matéria — para renderResumos agrupar corretamente
   function saveIsaSummary(lesson, summary, coursePath, subject){
     const arr=lsGet(LS_SUM,[]);
-    // ★ FIX: deduplica por lesson (upsert em vez de sempre prepend)
-    const existing=arr.findIndex(x=>x.lesson===lesson);
-    if(existing>=0)arr.splice(existing,1);
     // extrai course e subject do path se não vierem explícitos
     // path típico: /7:/Sou + Carreiras Policiais 5.0/Bloco I - Direito Constitucional/01 - Aula.mp4
     let derivedCourse=coursePath||'';
@@ -722,7 +718,7 @@
 
   // ── Auto-criar flashcards das questões geradas ──
   // Cada questão vira um flashcard: frente = enunciado, verso = resposta certa + explicação
-  // ★FIX: usa gdi-cards-v1 (mesma chave da Área do Aluno) em vez de gdi-fc-v1
+  // ★FIX: usa gdi-cards-v1 (mesma chave da Central de Estudos) em vez de gdi-fc-v1
   // ★FIX v2: agora salva urlPath (path real da aula) para permitir agrupar por
   // disciplina (pasta pai) e tema (nome da aula) na biblioteca de flashcards.
   function autoCreateFlashcards(questions,lesson,urlPath){
@@ -1899,7 +1895,7 @@
   }
 
   // ── Batalhão: dispara processamento em background via worker ──
-  // ★ chamado quando aluno adiciona um curso na Área do Aluno
+  // ★ chamado quando aluno adiciona um curso na Central de Estudos
   async function startBattalion(courseKey, coursePath, lessonName, pdfList){
     try{
       const body={courseKey, coursePath, lessonName, pdfs:pdfList.map(p=>({name:p.name||'',url:p.url||'',text:p.text||''}))};
@@ -1940,22 +1936,6 @@
 
   window.renderResumos=function(box){
     const all=listIsaSummaries();
-    // ★ FIX CRÍTICO: consulta Drive primeiro para repopular resumos que sumiram do localStorage
-    fetch('/api/materials/list?kind=resumos',{cache:'no-store'}).then(r=>r.ok?r.json():{ok:false,items:[]}).then(d=>{
-      if(!d||!d.ok||!Array.isArray(d.items)||!d.items.length)return;
-      // para cada resumo no Drive, se não existe no localStorage, adiciona
-      const ls=lsGet(LS_SUM,[]);
-      const lsLessons=new Set(ls.map(s=>s.lesson||''));
-      let added=0;
-      d.items.forEach(item=>{
-        if(!lsLessons.has(item.name)){added++;}
-      });
-      if(added>0){
-        console.log('[Resumos] recuperando',added,'resumo(s) do Drive');
-        // marca para re-render após carregar conteúdo
-        box.__needsRefresh=true;
-      }
-    }).catch(()=>{});
     // ★ MIGRAÇÃO: para resumos antigos sem .path, tenta derivar do .lesson
     // Ex: lesson "Sou + Carreiras Policiais 5.0 - 01 - Aula" → path default '/0:/Sou + Carreiras Policiais 5.0/'
     for(const r of all){
@@ -2112,7 +2092,7 @@
   if(window.__gdiAiWidget)return;window.__gdiAiWidget=true;
 
   const MEGGY_NAME='Meggy';
-  const MEGGY_AVATAR='<svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="bgGrad" cx="50%" cy="50%" r="50%"><stop offset="60%" stop-color="#FFF0F5"/><stop offset="100%" stop-color="#FFD6E0"/></radialGradient><linearGradient id="pinkGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FF9EAF"/><stop offset="100%" stop-color="#FF5E7E"/></linearGradient><filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#704050" flood-opacity="0.12"/></filter></defs><circle cx="50" cy="50" r="48" fill="url(#bgGrad)" stroke="#FFB6C1" stroke-width="2"/><g filter="url(#softShadow)"><path d="M32 40 C12 40 10 72 26 76 C36 78 36 58 32 40Z" fill="#F4F4F4"/><circle cx="21" cy="52" r="8.5" fill="#EAEAEA"/><circle cx="25" cy="64" r="7.5" fill="#E2E2E2"/><path d="M68 40 C88 40 90 72 74 76 C64 78 64 58 68 40Z" fill="#F4F4F4"/><circle cx="79" cy="52" r="8.5" fill="#EAEAEA"/><circle cx="75" cy="64" r="7.5" fill="#E2E2E2"/></g><circle cx="50" cy="52" r="23" fill="#FFF" filter="url(#softShadow)"/><g filter="url(#softShadow)"><circle cx="41" cy="27" r="8" fill="#F5F5F5"/><circle cx="59" cy="27" r="8" fill="#F5F5F5"/><circle cx="50" cy="21" r="9" fill="#FFF"/><circle cx="50" cy="30" r="11" fill="#FFF"/></g><g filter="url(#softShadow)"><path d="M50 24 C42 17 38 27 46 26Z" fill="url(#pinkGrad)"/><path d="M50 24 C58 17 62 27 54 26Z" fill="url(#pinkGrad)"/><circle cx="50" cy="24.5" r="3" fill="#FF3366"/><circle cx="49" cy="23.5" r="1" fill="#FFF" opacity="0.7"/></g><g><circle cx="40" cy="48" r="4.2" fill="#221518"/><circle cx="38.5" cy="46.2" r="1.6" fill="#FFF"/><circle cx="41.5" cy="49.5" r="0.8" fill="#FFF" opacity="0.8"/><path d="M36 45 C38 42 41 43 43 44.5" stroke="#221518" stroke-width="1.2" stroke-linecap="round" fill="none"/></g><g><circle cx="60" cy="48" r="4.2" fill="#221518"/><circle cx="58.5" cy="46.2" r="1.6" fill="#FFF"/><circle cx="61.5" cy="49.5" r="0.8" fill="#FFF" opacity="0.8"/><path d="M64 45 C62 42 59 43 57 44.5" stroke="#221518" stroke-width="1.2" stroke-linecap="round" fill="none"/></g><ellipse cx="33" cy="55" rx="4.5" ry="2.8" fill="#FFB6C1" opacity="0.55"/><ellipse cx="67" cy="55" rx="4.5" ry="2.8" fill="#FFB6C1" opacity="0.55"/><ellipse cx="50" cy="57" rx="8.5" ry="5.5" fill="#FAFAFA"/><path d="M50 54.5 C50 53 46.5 51 45.5 53.5 C44.5 55.5 47.5 57.5 50 60 C52.5 57.5 55.5 55.5 54.5 53.5 C53.5 51 50 53 50 54.5Z" fill="#5C2E3B"/><ellipse cx="48.8" cy="54" rx="1" ry="0.6" fill="#FFF" opacity="0.5"/><path d="M50 60 Q46.5 63.5 43.5 61.5" stroke="#5C2E3B" stroke-width="1.2" stroke-linecap="round" fill="none"/><path d="M50 60 Q53.5 63.5 56.5 61.5" stroke="#5C2E3B" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
+  const MEGGY_AVATAR='🐩';
   const MEGGY_TAG='— a poodle tutora';
   const ISA_SYS='Você é a Meggy — uma poodle tutora de estudos brasileira, ' +
     'amigável, calorosa e didática (mascote do projeto, sempre acompanhada do emoji 🐩). ' +
@@ -2270,7 +2250,7 @@
   const root=GDI_ROOT();
   const fab=document.createElement('button');
   fab.id='gdi-ai-fab';fab.title='Meggy 🐩 · sua poodle tutora de estudos';
-  fab.innerHTML='<span class="gdi-ai-fab-ico"><svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="bgGrad" cx="50%" cy="50%" r="50%"><stop offset="60%" stop-color="#FFF0F5"/><stop offset="100%" stop-color="#FFD6E0"/></radialGradient><linearGradient id="pinkGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FF9EAF"/><stop offset="100%" stop-color="#FF5E7E"/></linearGradient><filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="1.2" flood-color="#704050" flood-opacity="0.12"/></filter></defs><circle cx="50" cy="50" r="48" fill="url(#bgGrad)" stroke="#FFB6C1" stroke-width="2"/><g filter="url(#softShadow)"><path d="M32 40 C12 40 10 72 26 76 C36 78 36 58 32 40Z" fill="#F4F4F4"/><circle cx="21" cy="52" r="8.5" fill="#EAEAEA"/><circle cx="25" cy="64" r="7.5" fill="#E2E2E2"/><path d="M68 40 C88 40 90 72 74 76 C64 78 64 58 68 40Z" fill="#F4F4F4"/><circle cx="79" cy="52" r="8.5" fill="#EAEAEA"/><circle cx="75" cy="64" r="7.5" fill="#E2E2E2"/></g><circle cx="50" cy="52" r="23" fill="#FFF" filter="url(#softShadow)"/><g filter="url(#softShadow)"><circle cx="41" cy="27" r="8" fill="#F5F5F5"/><circle cx="59" cy="27" r="8" fill="#F5F5F5"/><circle cx="50" cy="21" r="9" fill="#FFF"/><circle cx="50" cy="30" r="11" fill="#FFF"/></g><g filter="url(#softShadow)"><path d="M50 24 C42 17 38 27 46 26Z" fill="url(#pinkGrad)"/><path d="M50 24 C58 17 62 27 54 26Z" fill="url(#pinkGrad)"/><circle cx="50" cy="24.5" r="3" fill="#FF3366"/><circle cx="49" cy="23.5" r="1" fill="#FFF" opacity="0.7"/></g><g><circle cx="40" cy="48" r="4.2" fill="#221518"/><circle cx="38.5" cy="46.2" r="1.6" fill="#FFF"/><circle cx="41.5" cy="49.5" r="0.8" fill="#FFF" opacity="0.8"/><path d="M36 45 C38 42 41 43 43 44.5" stroke="#221518" stroke-width="1.2" stroke-linecap="round" fill="none"/></g><g><circle cx="60" cy="48" r="4.2" fill="#221518"/><circle cx="58.5" cy="46.2" r="1.6" fill="#FFF"/><circle cx="61.5" cy="49.5" r="0.8" fill="#FFF" opacity="0.8"/><path d="M64 45 C62 42 59 43 57 44.5" stroke="#221518" stroke-width="1.2" stroke-linecap="round" fill="none"/></g><ellipse cx="33" cy="55" rx="4.5" ry="2.8" fill="#FFB6C1" opacity="0.55"/><ellipse cx="67" cy="55" rx="4.5" ry="2.8" fill="#FFB6C1" opacity="0.55"/><ellipse cx="50" cy="57" rx="8.5" ry="5.5" fill="#FAFAFA"/><path d="M50 54.5 C50 53 46.5 51 45.5 53.5 C44.5 55.5 47.5 57.5 50 60 C52.5 57.5 55.5 55.5 54.5 53.5 C53.5 51 50 53 50 54.5Z" fill="#5C2E3B"/><ellipse cx="48.8" cy="54" rx="1" ry="0.6" fill="#FFF" opacity="0.5"/><path d="M50 60 Q46.5 63.5 43.5 61.5" stroke="#5C2E3B" stroke-width="1.2" stroke-linecap="round" fill="none"/><path d="M50 60 Q53.5 63.5 56.5 61.5" stroke="#5C2E3B" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg></span><span id="gdi-ai-fab-badge"></span>';
+  fab.innerHTML='<span class="gdi-ai-fab-ico">🐩</span><span id="gdi-ai-fab-badge"></span>';
   root.appendChild(fab);
 
   const panel=document.createElement('div');
@@ -2310,7 +2290,7 @@
   function renderHistory(){
     body.innerHTML='';
     if(!messages.length){
-      addMsg('assistant','Oi! Sou a **Meggy** — sua poodle tutora de estudos.\n\nPosso ajudar com:\n- Explicar um tema da aula\n- Fazer um resumo\n- Tirar dúvidas\n- Sugerir um plano de estudos\n\nO que você precisa hoje? 🐾');
+      addMsg('assistant','Oi! Sou a **Meggy** 🐩 — sua poodle tutora de estudos.\n\nPosso ajudar com:\n- Explicar um tema da aula\n- Fazer um resumo\n- Tirar dúvidas\n- Sugerir um plano de estudos\n\nO que você precisa hoje? 🐾');
       messages.pop();save(); // saudação não conta no histórico
       return;
     }
@@ -2486,7 +2466,7 @@
   }
   function serverLabel(){
     if(_serverProvider==='nvidia-nim')return {name:'NVIDIA NIM',label:'NVIDIA NIM <b>(LLaMA · /api/ai)</b>'};
-    if(_serverProvider==='meggy-blacktie')return {name:'Meggy AI (BlackTie)',label:'Meggy AI <b>(BlackTie GLM · /api/ai)</b>'};if(_serverProvider==='openrouter-battalion')return {name:'OpenRouter Batalhão',label:'OpenRouter <b>(3 modelos free em race · /api/ai)</b>'};
+    if(_serverProvider==='zhipu-ai')return {name:'Meggy AI (BlackTie)',label:'Meggy AI <b>(BlackTie GLM · /api/ai)</b>'};
     if(_serverProvider==='cf-workers-ai')return {name:'CF Workers AI',label:'Cloudflare <b>(Workers AI · /api/ai)</b>'};
     if(_serverProvider==='openai')return {name:'OpenAI',label:'OpenAI <b>(/api/ai)</b>'};
     return {name:'Meggy AI (BlackTie)',label:'Meggy AI <b>(BlackTie GLM · /api/ai)</b>'};
